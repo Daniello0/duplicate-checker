@@ -7,21 +7,6 @@ import {
   type Stats,
 } from "./logic";
 
-const DEMO_NORMAL = `https://site.ru/page-1
-https://www.site.ru/page-2
-http://site.ru/other
-https://another.com/path
-https://forum.yorkbbs.ca/thread/1
-https://forum.yorkbbs.ca/thread/2`;
-
-const DEMO_BASE = `https://forum.yorkbbs.ca/404?t=123
-https://old-donor.net/list
-https://sample.org/item`;
-
-const DEMO_NEW = `https://forum.yorkbbs.ca/new-page
-https://brand-new.io/hello
-https://old-donor.net/again`;
-
 interface AppState {
   compareMode: boolean;
   sourceText: string;
@@ -112,7 +97,6 @@ function mount(): void {
         </p>
       </div>
       <div class="header-actions">
-        <button type="button" class="btn" data-action="demo">✨ Демо</button>
         <button type="button" class="btn" data-action="clear">↺ Очистить</button>
       </div>
     </header>
@@ -133,18 +117,32 @@ function mount(): void {
           </button>
         </div>
       </div>
-      <label class="dropzone normal-only" id="dropzone">
-        <input type="file" id="file-input" accept=".txt,.csv,text/plain,text/csv" />
-        <div class="dropzone-icon">☁️</div>
-        <p>Перетащите сюда CSV/TXT или нажмите для выбора файла</p>
-      </label>
-      <div class="field-block compare-only" id="base-block">
-        <label class="field-label" for="base-input">Исходные</label>
-        <textarea id="base-input" placeholder="https://forum.example.ca/page…"></textarea>
-      </div>
-      <div class="field-block" id="main-input-block">
-        <label class="field-label" for="main-input" id="main-input-label">Список URL</label>
-        <textarea id="main-input" placeholder="https://site.ru/page-1&#10;https://another.com/path"></textarea>
+      <div class="data-fields">
+        <div
+          class="dropzone normal-only"
+          id="dropzone"
+          role="button"
+          tabindex="0"
+          aria-label="Загрузить CSV или TXT файл"
+        >
+          <input
+            type="file"
+            id="file-input"
+            accept=".txt,.csv,text/plain,text/csv"
+            tabindex="-1"
+            aria-hidden="true"
+          />
+          <div class="dropzone-icon">☁️</div>
+          <p>Перетащите сюда CSV/TXT или нажмите для выбора файла</p>
+        </div>
+        <div class="field-block compare-only" id="base-block">
+          <label class="field-label" for="base-input">Исходные</label>
+          <textarea id="base-input" placeholder="https://forum.example.ca/page…"></textarea>
+        </div>
+        <div class="field-block" id="main-input-block">
+          <label class="field-label" for="main-input" id="main-input-label">Список URL</label>
+          <textarea id="main-input" placeholder="https://site.ru/page-1&#10;https://another.com/path"></textarea>
+        </div>
       </div>
     </section>
 
@@ -184,19 +182,6 @@ function mount(): void {
 }
 
 function bindEvents(): void {
-  document.querySelector('[data-action="demo"]')?.addEventListener("click", () => {
-    if (state.compareMode) {
-      state.sourceText = DEMO_BASE;
-      state.newText = DEMO_NEW;
-    } else {
-      state.sourceText = DEMO_NORMAL;
-      state.newText = "";
-    }
-    syncInputs();
-    recompute();
-    renderAll();
-  });
-
   document.querySelector('[data-action="clear"]')?.addEventListener("click", () => {
     state.sourceText = "";
     state.newText = "";

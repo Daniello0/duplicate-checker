@@ -236,13 +236,25 @@ body {
   transform: translateX(20px);
 }
 
+.data-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+}
+
 .dropzone {
+  position: relative;
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  flex-shrink: 0;
   border: 2px dashed var(--border);
   border-radius: var(--radius-sm);
   padding: 28px 16px;
   text-align: center;
   cursor: pointer;
-  margin-bottom: 14px;
   transition: border-color 0.15s, background 0.15s;
 }
 
@@ -290,11 +302,7 @@ textarea:focus {
 }
 
 .field-block {
-  margin-bottom: 14px;
-}
-
-.field-block:last-child {
-  margin-bottom: 0;
+  min-width: 0;
 }
 
 .compare-only {
@@ -458,6 +466,13 @@ table.results tr:last-child td {
   border: 0;
 }
 
-input[type="file"] {
-  display: none;
+.dropzone input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
 }
