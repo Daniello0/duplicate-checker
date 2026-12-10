@@ -19,11 +19,52 @@ export function extractDonor(raw: string): string | null {
   return parts.slice(0, -1).join(".");
 }
 
+/** Second column of legacy export: N,"url",donor,repeats,status */
+function parseLegacyExportRow(line: string): string | null {
+  const m = line.match(/^\d+,/);
+  if (!m) return null;
+  const rest = line.slice(m[0].length);
+  if (!rest.startsWith('"')) return null;
+  let out = "";
+  for (let i = 1; i < rest.length; i++) {
+    const ch = rest[i];
+    if (ch === '"') {
+      if (rest[i + 1] === '"') {
+        out += '"';
+        i++;
+        continue;
+      }
+      return out;
+    }
+    out += ch;
+  }
+  return null;
+}
+
+function parseHttpUrlLine(line: string): string | null {
+  const idx = line.search(/https?:\/\//i);
+  if (idx < 0) return null;
+  return line.slice(idx).replace(/^["']|["']$/g, "").trim();
+}
+
 export function parseLines(text: string): string[] {
   const lines: string[] = [];
   for (const line of text.split(/\r?\n/)) {
     const trimmed = line.trim();
     if (!trimmed) continue;
+
+    const legacy = parseLegacyExportRow(trimmed);
+    if (legacy) {
+      lines.push(legacy);
+      continue;
+    }
+
+    const httpUrl = parseHttpUrlLine(trimmed);
+    if (httpUrl) {
+      lines.push(httpUrl);
+      continue;
+    }
+
     if (trimmed.includes(",") || trimmed.includes(";")) {
       for (const cell of trimmed.split(/[,;]/)) {
         const c = cell.trim().replace(/^["']|["']$/g, "");

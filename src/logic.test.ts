@@ -1,4 +1,5 @@
-import { processCompare, processNormalList } from "./logic";
+import { parseLines } from "./domain";
+import { processCompare, processNormalList, rowsToCsv } from "./logic";
 
 function assert(condition: boolean, msg: string): void {
   if (!condition) throw new Error(msg);
@@ -31,5 +32,35 @@ const normal = processNormalList(
   1
 );
 assert(normal.length === 3, "normal mode lists all input lines");
+
+const commaUrl = parseLines(
+  "https://example.com/page,-registration-and-official-channels&p=5"
+);
+assert(commaUrl.length === 1, "comma inside URL stays one row");
+assert(
+  commaUrl[0]!.includes("-registration-and-official-channels"),
+  "comma inside URL preserved"
+);
+
+const legacy = parseLines(
+  '50,"https://example.com/foo,bar",donor,1,Уникальная'
+);
+assert(
+  legacy.length === 1 && legacy[0] === "https://example.com/foo,bar",
+  "legacy CSV row parses quoted URL with comma"
+);
+
+assert(
+  rowsToCsv([
+    {
+      index: 1,
+      url: "https://a.ru/x",
+      donor: "a",
+      repeats: 1,
+      status: "unique",
+    },
+  ]) === "https://a.ru/x",
+  "export is URL-only"
+);
 
 console.log("logic tests ok");

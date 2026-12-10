@@ -113,16 +113,7 @@ export function processCompare(
   return rows;
 }
 
+/** One URL per line — safe for Excel (no extra CSV columns). */
 export function rowsToCsv(rows: ResultRow[]): string {
-  const header = "строка,площадка,донор,повторов,статус";
-  const lines = rows.map((r) =>
-    [
-      r.index,
-      `"${r.url.replace(/"/g, '""')}"`,
-      r.donor,
-      r.repeats,
-      r.status === "duplicate" ? "Повтор" : "Уникальная",
-    ].join(",")
-  );
-  return [header, ...lines].join("\n");
+  return rows.map((r) => r.url).join("\n");
 }
