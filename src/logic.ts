@@ -113,9 +113,13 @@ export function processCompare(
   return rows;
 }
 
-/** One URL per line — for Excel (no index, quotes, or extra columns). */
-export function rowsToUrlLines(rows: ResultRow[]): string {
-  return rows.map((r) => r.url).join("\n");
+/**
+ * Single-column export for Excel: sep hint + one URL per line (CRLF).
+ * Commas inside URLs stay in one cell when Excel opens the file.
+ */
+export function rowsToUrlOnlyExport(rows: ResultRow[]): string {
+  const lines = rows.map((r) => r.url.trim()).filter(Boolean);
+  return `sep=;\r\n${lines.join("\r\n")}`;
 }
 
 export function rowsToFullCsv(rows: ResultRow[]): string {

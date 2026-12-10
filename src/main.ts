@@ -3,7 +3,7 @@ import {
   processCompare,
   processNormalList,
   rowsToFullCsv,
-  rowsToUrlLines,
+  rowsToUrlOnlyExport,
   type ResultRow,
   type Stats,
 } from "./logic";
@@ -276,16 +276,16 @@ function bindEvents(): void {
         downloadCsv("all.csv", rowsToFullCsv(all));
       } else if (kind === "donors") {
         const donors = [...new Map(all.map((r) => [r.donor, r])).values()];
-        downloadCsv("donors.csv", rowsToUrlLines(donors));
+        downloadCsv("donors.csv", rowsToUrlOnlyExport(donors));
       } else if (kind === "unique") {
         downloadCsv(
           "unique.csv",
-          rowsToUrlLines(all.filter((r) => r.status === "unique"))
+          rowsToUrlOnlyExport(all.filter((r) => r.status === "unique"))
         );
       } else if (kind === "dup") {
         downloadCsv(
           "duplicates.csv",
-          rowsToUrlLines(all.filter((r) => r.status === "duplicate"))
+          rowsToUrlOnlyExport(all.filter((r) => r.status === "duplicate"))
         );
       }
     });

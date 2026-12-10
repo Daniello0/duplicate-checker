@@ -19,8 +19,14 @@ export function extractDonor(raw: string): string | null {
   return parts.slice(0, -1).join(".");
 }
 
-/** Second column of legacy export: N,"url",donor,repeats,status */
-function parseLegacyExportRow(line: string): string | null {
+const FULL_CSV_HEADER = "строка,площадка,донор,повторов,статус";
+
+function isFullCsvHeader(line: string): boolean {
+  return line.trim() === FULL_CSV_HEADER;
+}
+
+/** Quoted URL column: N,"url",donor,repeats,status */
+function parseQuotedExportRow(line: string): string | null {
   const m = line.match(/^\d+,/);
   if (!m) return null;
   const rest = line.slice(m[0].length);
@@ -41,38 +47,84 @@ function parseLegacyExportRow(line: string): string | null {
   return null;
 }
 
-function parseHttpUrlLine(line: string): string | null {
-  const idx = line.search(/https?:\/\//i);
-  if (idx < 0) return null;
-  return line.slice(idx).replace(/^["']|["']$/g, "").trim();
+/** Unquoted URL column: N,https://…,donor,repeats,status (URL without commas). */
+function parseUnquotedExportRow(line: string): string | null {
+  const m = line.match(
+    /^(\d+),(https?:\/\/[^,]+),([^,]+),(\d+),(Повтор|Уникальная)$/
+  );
+  return m ? m[2] : null;
+}
+
+function looksLikePlatform(raw: string): boolean {
+  const t = raw.trim().replace(/^["']|["']$/g, "");
+  if (!t) return false;
+  if (/^https?:\/\//i.test(t)) return true;
+  return /^[\w.-]+\.[a-z]{2,}/i.test(t);
+}
+
+function findHttpIndices(line: string): number[] {
+  const indices: number[] = [];
+  const re = /https?:\/\//gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(line)) !== null) {
+    indices.push(m.index);
+  }
+  return indices;
+}
+
+function extractHttpUrls(line: string): string[] {
+  const starts = findHttpIndices(line);
+  if (starts.length === 0) return [];
+
+  if (starts.length === 1) {
+    return [
+      line
+        .slice(starts[0])
+        .replace(/^["']|["']$/g, "")
+        .trim(),
+    ];
+  }
+
+  const urls: string[] = [];
+  for (let i = 0; i < starts.length; i++) {
+    const from = starts[i];
+    const to = i + 1 < starts.length ? starts[i + 1] : line.length;
+    let part = line.slice(from, to).trim();
+    part = part.replace(/[,;]\s*$/, "");
+    if (part) urls.push(part);
+  }
+  return urls;
+}
+
+function parseLine(line: string): string[] {
+  const trimmed = line.trim();
+  if (!trimmed || isFullCsvHeader(trimmed)) return [];
+
+  const quoted = parseQuotedExportRow(trimmed);
+  if (quoted) return [quoted];
+
+  const unquoted = parseUnquotedExportRow(trimmed);
+  if (unquoted) return [unquoted];
+
+  const httpUrls = extractHttpUrls(trimmed);
+  if (httpUrls.length > 0) return httpUrls;
+
+  if (trimmed.includes(",") || trimmed.includes(";")) {
+    const cells: string[] = [];
+    for (const cell of trimmed.split(/[,;]/)) {
+      const c = cell.trim().replace(/^["']|["']$/g, "");
+      if (c && looksLikePlatform(c)) cells.push(c);
+    }
+    return cells;
+  }
+
+  return looksLikePlatform(trimmed) ? [trimmed] : [];
 }
 
 export function parseLines(text: string): string[] {
   const lines: string[] = [];
   for (const line of text.split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed) continue;
-
-    const legacy = parseLegacyExportRow(trimmed);
-    if (legacy) {
-      lines.push(legacy);
-      continue;
-    }
-
-    const httpUrl = parseHttpUrlLine(trimmed);
-    if (httpUrl) {
-      lines.push(httpUrl);
-      continue;
-    }
-
-    if (trimmed.includes(",") || trimmed.includes(";")) {
-      for (const cell of trimmed.split(/[,;]/)) {
-        const c = cell.trim().replace(/^["']|["']$/g, "");
-        if (c) lines.push(c);
-      }
-    } else {
-      lines.push(trimmed);
-    }
+    lines.push(...parseLine(line));
   }
   return lines;
 }
