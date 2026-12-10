@@ -2,7 +2,8 @@ import {
   computeStats,
   processCompare,
   processNormalList,
-  rowsToCsv,
+  rowsToFullCsv,
+  rowsToUrlLines,
   type ResultRow,
   type Stats,
 } from "./logic";
@@ -71,8 +72,8 @@ function filteredRows(): ResultRow[] {
   return rows;
 }
 
-function downloadCsv(filename: string, rows: ResultRow[]): void {
-  const blob = new Blob(["\uFEFF" + rowsToCsv(rows)], {
+function downloadCsv(filename: string, content: string): void {
+  const blob = new Blob(["\uFEFF" + content], {
     type: "text/csv;charset=utf-8",
   });
   const a = document.createElement("a");
@@ -170,7 +171,7 @@ function mount(): void {
         <button type="button" class="btn btn-primary" data-export="all">📥 Все CSV</button>
         <button type="button" class="btn" data-export="donors">📥 Все доноры</button>
         <button type="button" class="btn" data-export="unique">📥 Только уникальные</button>
-        <button type="button" class="btn" data-export="copy-dup">📋 Копировать дубли</button>
+        <button type="button" class="btn" data-export="dup">📥 Только дубли</button>
       </div>
       <div id="results"></div>
     </section>
@@ -271,18 +272,21 @@ function bindEvents(): void {
     btn.addEventListener("click", () => {
       const kind = (btn as HTMLElement).dataset.export;
       const all = state.rows;
-      if (kind === "all") downloadCsv("all.csv", all);
-      else if (kind === "donors") {
+      if (kind === "all") {
+        downloadCsv("all.csv", rowsToFullCsv(all));
+      } else if (kind === "donors") {
         const donors = [...new Map(all.map((r) => [r.donor, r])).values()];
-        downloadCsv("donors.csv", donors);
+        downloadCsv("donors.csv", rowsToUrlLines(donors));
       } else if (kind === "unique") {
-        downloadCsv("unique.csv", all.filter((r) => r.status === "unique"));
-      } else if (kind === "copy-dup") {
-        const text = all
-          .filter((r) => r.status === "duplicate")
-          .map((r) => r.url)
-          .join("\n");
-        void navigator.clipboard.writeText(text);
+        downloadCsv(
+          "unique.csv",
+          rowsToUrlLines(all.filter((r) => r.status === "unique"))
+        );
+      } else if (kind === "dup") {
+        downloadCsv(
+          "duplicates.csv",
+          rowsToUrlLines(all.filter((r) => r.status === "duplicate"))
+        );
       }
     });
   });

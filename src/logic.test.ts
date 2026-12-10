@@ -1,5 +1,10 @@
 import { parseLines } from "./domain";
-import { processCompare, processNormalList, rowsToCsv } from "./logic";
+import {
+  processCompare,
+  processNormalList,
+  rowsToFullCsv,
+  rowsToUrlLines,
+} from "./logic";
 
 function assert(condition: boolean, msg: string): void {
   if (!condition) throw new Error(msg);
@@ -50,17 +55,20 @@ assert(
   "legacy CSV row parses quoted URL with comma"
 );
 
+const sample = [
+  {
+    index: 1,
+    url: "https://a.ru/x",
+    donor: "a",
+    repeats: 1,
+    status: "unique" as const,
+  },
+];
+assert(rowsToUrlLines(sample) === "https://a.ru/x", "url-lines export");
 assert(
-  rowsToCsv([
-    {
-      index: 1,
-      url: "https://a.ru/x",
-      donor: "a",
-      repeats: 1,
-      status: "unique",
-    },
-  ]) === "https://a.ru/x",
-  "export is URL-only"
+  rowsToFullCsv(sample).startsWith("строка,площадка"),
+  "full csv has header"
 );
+assert(rowsToFullCsv(sample).includes('"https://a.ru/x"'), "full csv quotes url");
 
 console.log("logic tests ok");
